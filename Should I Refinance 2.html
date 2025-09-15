@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Refinance Analysis Tool | Final Version</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc; /* slate-50 */
+      color: #334155; /* slate-700 */
+    }
+    .hero-gradient {
+      background-image: radial-gradient(circle at top right, #e0e7ff 0%, #f8fafc 40%);
+    }
+    .input-wrapper { position: relative; }
+    .input-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8; /* slate-400 */
+      pointer-events: none;
+    }
+    .form-input {
+      padding-left: 2.25rem;
+      border-color: #cbd5e1; /* slate-300 */
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-input:focus {
+      border-color: #4f46e5; /* indigo-600 */
+      box-shadow: 0 0 0 2px #c7d2fe; /* indigo-200 */
+      outline: none;
+    }
+    .stepper-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: #94a3b8; /* slate-400 */
+      transition: color 0.3s ease;
+    }
+    .stepper-item.active { color: #4f46e5; /* indigo-600 */ }
+    .stepper-item.active .stepper-circle {
+      background-color: #4f46e5;
+      color: white;
+      border-color: #4f46e5;
+    }
+    .stepper-circle {
+      width: 2.5rem; height: 2.5rem;
+      border-radius: 9999px; border: 2px solid #cbd5e1;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .stepper-line { flex-grow: 1; height: 2px; background-color: #e2e8f0; }
+    [data-tooltip] { position: relative; cursor: help; }
+    [data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 125%; left: 50%;
+      transform: translateX(-50%);
+      background-color: #1e293b; /* slate-800 */
+      color: white;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.375rem;
+      font-size: 0.75rem; line-height: 1rem;
+      font-weight: 500;
+      white-space: pre-wrap;
+      width: max-content; max-width: 250px;
+      opacity: 0; visibility: hidden;
+      transition: opacity 0.2s, visibility 0.2s;
+      z-index: 10;
+    }
+    [data-tooltip]:hover::after { opacity: 1; visibility: visible; }
+    .prose ul { list-style-type: disc; padding-left: 1.5rem; }
+  </style>
+</head>
+<body class="p-4 sm:p-8">
+  <div class="max-w-5xl mx-auto bg-transparent">
+    <div class="text-center mb-10 hero-gradient rounded-2xl py-12 px-4">
+      <h1 class="text-4xl sm:text-5xl font-black text-slate-800 mb-2 tracking-tight">Should You Refinance?</h1>
+      <p class="text-lg text-slate-500 max-w-2xl mx-auto">An interactive tool to help you decide. Enter your loan details to compare and find your potential savings.</p>
+    </div>
+
+    <div class="w-full max-w-3xl mx-auto mb-12">
+      <div class="flex items-center">
+        <div id="step-label-1" class="stepper-item active">
+          <div class="stepper-circle">
+             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg>
+          </div>
+          <span class="font-semibold text-lg">Current Loan</span>
+        </div>
+        <div class="stepper-line"></div>
+        <div id="step-label-2" class="stepper-item">
+          <div class="stepper-circle">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v1h-2.5a.5.5 0 00-.5.5v1.5a.5.5 0 00.5.5H13v1h-2.5a.5.5 0 00-.5.5v1.5a.5.5 0 00.5.5H13v1h-2.5a.5.5 0 00-.5.5v1.5a.5.5 0 00.5.5H13v1a2 2 0 01-2 2H7a2 2 0 01-2-2V4z" /></svg>
+          </div>
+          <span class="font-semibold text-lg">Refinance Offer</span>
+        </div>
+        <div class="stepper-line"></div>
+        <div id="step-label-3" class="stepper-item">
+          <div class="stepper-circle">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2H4zm1 2a1 1 0 000 2h10a1 1 0 100-2H5zm0 4a1 1 0 000 2h5a1 1 0 100-2H5z" clip-rule="evenodd" /></svg>
+          </div>
+          <span class="font-semibold text-lg">Analysis</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="step-1" class="step-content">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="md:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-200">
+          <h2 class="text-2xl font-bold text-slate-800 mb-2">Your Current Mortgage</h2>
+          <p class="text-sm text-slate-500">Enter the details of your existing home loan. Required fields are marked with a <span class="text-red-500 font-bold">*</span>.</p>
+        </div>
+        <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+          <div><label class="block text-sm font-bold text-slate-600 mb-1">Original Purchase Price <span class="text-red-500">*</span></label><div class="input-wrapper"><div class="input-icon">$</div><input type="number" id="purchasePrice" placeholder="250000" class="form-input block w-full rounded-md"></div></div>
+          <div><label class="block text-sm font-bold text-slate-600 mb-1">Original Loan Amount <span class="text-red-500">*</span></label><div class="input-wrapper"><div class="input-icon">$</div><input type="number" id="originalLoanAmount" placeholder="225000" class="form-input block w-full rounded-md"></div></div>
+          <div><label class="block text-sm font-bold text-slate-600 mb-1">Original Interest Rate <span class="text-red-500">*</span></label><div class="input-wrapper"><div class="input-icon">%</div><input type="number" id="originalInterestRate" step="0.01" placeholder="6.5" class="form-input block w-full rounded-md"></div></div>
+          <div><label class="block text-sm font-bold text-slate-600 mb-1">Original Term (Years) <span class="text-red-500">*</span></label><div class="input-wrapper"><svg xmlns="http://www.w3.org/2000/svg" class="input-icon h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg><input type="number" id="originalTerm" placeholder="30" class="form-input block w-full rounded-md"></div></div>
+          <div class="sm:col-span-2"><label class="block text-sm font-bold text-slate-600 mb-1">First Payment Date <span class="text-red-500">*</span></label><input type="month" id="originalStartDate" class="block w-full rounded-md border-slate-300"></div>
+          <div><label class="block text-sm font-bold text-slate-600 mb-1">Original PMI Rate (%)</label><div class="input-wrapper"><div class="input-icon">%</div><input type="number" id="originalPMI" step="0.01" placeholder="0.25" class="form-input block w-full rounded-md"></div></div>
+          <div class="sm:col-span-2 grid grid-cols-2 gap-x-6">
+            <div class="bg-slate-100 p-3 rounded-md border border-slate-200">
+                <label class="block text-sm font-bold text-slate-700">Projected Current Balance</label>
+                <span id="projectedBalance" class="text-xl font-bold text-slate-800"></span>
+                <p class="text-xs text-slate-500">As of today, assuming this month's payment was made.</p>
+            </div>
+            <div>
+              <label class="flex items-center gap-1.5 text-sm font-bold text-slate-600 mb-1">Loan Balance Override
+                  <div data-tooltip="The tool automatically projects your loan balance. If this number is inaccurate, enter the exact balance from your most recent mortgage statement here."><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+              </label>
+              <div class="input-wrapper"><div class="input-icon">$</div><input type="number" id="balanceOverride" placeholder="Optional" class="form-input block w-full rounded-md"></div>
+            </div>
+          </div>
+          <div class="sm:col-span-2 relative">
+            <label class="flex items-center gap-1.5 text-sm font-bold text-slate-600 mb-1">Escrow Account Shortage
+                <div data-tooltip="If your lender requires you to pay an escrow shortage at closing, enter that amount here. This is an out-of-pocket cost needed for an accurate analysis."><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+            </label>
+            <div class="input-wrapper"><div class="input-icon">$</div><input type="number" id="escrowShortage" placeholder="Enter amount or analyze" class="form-input block w-full rounded-md pr-24"></div>
+            <button id="analyzeEscrowBtn" class="absolute right-1 bottom-1 text-xs bg-indigo-100 text-indigo-700 hover:bg-indigo-200 font-semibold py-1.5 px-3 rounded-md">Analyze</button>
+          </div>
+        </div>
+        <div class="md:col-span-3 mt-4 flex justify-end items-center border-t border-slate-200 pt-6">
+          <button id="next-to-step-2" onclick="goToStep(2)" class="px-8 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 shadow-md hover:shadow-lg transition-all disabled:bg-indigo-300 disabled:cursor-not-allowed disabled:shadow-none">Next: Refinance Offer &rarr;</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="step-2" class="step-content hidden">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="md:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-200">
+          <h2 class="text-2xl font-bold text-slate-800 mb-2">The Refinance Offer</h2>
+          <p class="text-sm text-slate-500">Enter the details for the new loan you are considering.</p>
+        </div>
+        <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+            <div><label class="block text-sm font-bold text-slate-600 mb-1">Current Home Value <span class="text-red-500">*</span></label><div class="input-wrapper"><div class="input-icon">$</div><input type="number" id="currentHomeValue" placeholder="300000" class="form-input block w-full rounded-md"></div></div>
+            <div><label class="block text-sm font-bold text-slate-600 mb-1">New Loan Amount <span class="text-red-500">*</span></label><div class="input-wrapper"><div class="input-icon">$</div><input type="number" id="newLoanAmount" placeholder="220000" class="form-input block w-full rounded-md"></div></div>
+            <div><label class="block text-sm font-bold text-slate-600 mb-1">New Interest Rate (%) <span class="text-red-500">*</span></label><div class="input-wrapper"><div class="input-icon">%</div><input type="number" id="newInterestRate" step="0.01" placeholder="5.75" class="form-input block w-full rounded-md"></div></div>
+            <div><label class="block text-sm font-bold text-slate-600 mb-1">New Term (Years) <span class="text-red-500">*</span></label><div class="input-wrapper"><svg xmlns="http://www.w3.org/2000/svg" class="input-icon h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg><input type="number" id="newTerm" placeholder="30" class="form-input block w-full rounded-md"></div></div>
+            <div><label class="block text-sm font-bold text-slate-600 mb-1">New PMI Rate (%)</label><div class="input-wrapper"><div class="input-icon">%</div><input type="number" id="newPMI" step="0.01" placeholder="0 if LTV < 80%" class="form-input block w-full rounded-md"></div></div>
+            <div>
+              <label class="flex items-center gap-1.5 text-sm font-bold text-slate-600 mb-1">Cash at Closing
+                <div data-tooltip="Enter your total closing costs. Use a positive number for cash you pay (e.g., 2500) or a negative number for cash you receive (e.g., -500)."><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+              </label>
+              <div class="input-wrapper"><div class="input-icon">$</div><input type="number" id="cashAtClosing" step="0.01" placeholder="e.g., 2500" class="form-input block w-full rounded-md"></div>
+            </div>
+            <div class="sm:col-span-2"><label class="block text-sm font-bold text-slate-600 mb-1">First New Payment Date <span class="text-red-500">*</span></label><input type="month" id="newStartDate" class="block w-full rounded-md border-slate-300"></div>
+        </div>
+        <div class="md:col-span-3 mt-4 flex justify-between items-center border-t border-slate-200 pt-6">
+          <button onclick="goToStep(1)" class="px-6 py-2 bg-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-300 transition-colors">&larr; Back</button>
+          <button id="next-to-step-3" onclick="goToStep(3)" class="px-8 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 shadow-md hover:shadow-lg transition-all disabled:bg-indigo-300 disabled:cursor-not-allowed disabled:shadow-none">See My Analysis</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="step-3" class="step-content hidden">
+      <div class="space-y-8">
+        <div id="verdictCard" class="p-6 rounded-2xl text-center flex flex-col sm:flex-row items-center gap-5">
+          <div id="verdictIcon" class="flex-shrink-0"></div>
+          <div>
+            <h3 class="text-3xl font-extrabold mb-1" id="verdictTitle"></h3>
+            <p class="text-lg" id="verdictText"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="p-5 bg-white rounded-xl shadow-md border border-slate-200 text-center">
+                <div class="flex items-center justify-center gap-2 mb-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 110 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" /></svg><span class="text-sm font-medium text-slate-500">Break-Even Point</span></div>
+                <span id="highlights-breakeven" class="font-extrabold text-3xl text-indigo-900"></span>
+            </div>
+            <div class="p-5 bg-white rounded-xl shadow-md border border-slate-200 text-center">
+                <div class="flex items-center justify-center gap-2 mb-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor"><path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.5 2.5 0 004 0V7.15c.22.071.412.164.567.267C13.863 8.248 14 8.658 14 9c0 .342-.137.752-.433 1.582C13.237 11.82 12.262 13 10 13s-3.237-1.18-3.567-2.418C6.137 9.752 6 9.342 6 9c0-.342.137-.752.433-1.582zM10 18a8 8 0 100-16 8 8 0 000 16z" /></svg><span class="text-sm font-medium text-slate-500">Monthly Savings</span></div>
+                <span id="monthly-savings-highlight" class="font-extrabold text-3xl"></span>
+            </div>
+            <div class="p-5 bg-white rounded-xl shadow-md border border-slate-200 text-center">
+                <div class="flex items-center justify-center gap-2 mb-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" /></svg><span class="text-sm font-medium text-slate-500">Savings @ 5 Years</span></div>
+                <span id="highlights-60" class="font-bold text-3xl"></span>
+            </div>
+            <div class="p-5 bg-white rounded-xl shadow-md border border-slate-200 text-center">
+                <div class="flex items-center justify-center gap-2 mb-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-purple-500" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" /></svg><span class="text-sm font-medium text-slate-500">Total Savings (Life)</span></div>
+                <span id="highlights-life" class="font-extrabold text-3xl"></span>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg">
+           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div class="space-y-4">
+                  <h3 class="text-xl font-bold text-slate-800">Payment & Payoff Comparison</h3>
+                  <div class="rounded-lg border border-slate-200">
+                      <table class="w-full text-sm">
+                          <thead class="bg-slate-50">
+                              <tr>
+                                  <th class="p-3 text-left font-semibold text-slate-600">Metric</th>
+                                  <th class="p-3 text-right font-semibold text-slate-600">Current Loan</th>
+                                  <th class="p-3 text-right font-semibold text-slate-600">New Loan</th>
+                              </tr>
+                          </thead>
+                          <tbody class="divide-y divide-slate-100">
+                              <tr>
+                                  <td class="p-3 font-medium text-slate-500">P&I Payment</td>
+                                  <td id="original-pandi-payment" class="p-3 text-right font-semibold text-slate-800"></td>
+                                  <td id="new-pandi-payment" class="p-3 text-right font-semibold text-slate-800"></td>
+                              </tr>
+                              <tr>
+                                  <td class="p-3 font-medium text-slate-500">PMI Payment</td>
+                                  <td id="original-pmi-payment" class="p-3 text-right font-semibold text-slate-800"></td>
+                                  <td id="new-pmi-payment" class="p-3 text-right font-semibold text-slate-800"></td>
+                              </tr>
+                              <tr class="bg-slate-50">
+                                  <td class="p-3 font-bold text-slate-700">Total Monthly Payment</td>
+                                  <td id="original-payment" class="p-3 text-right font-extrabold text-slate-900"></td>
+                                  <td id="new-payment" class="p-3 text-right font-extrabold text-slate-900"></td>
+                              </tr>
+                              <tr>
+                                  <td class="p-3 font-medium text-slate-500">Projected Payoff Date</td>
+                                  <td id="loan-payoff-current" class="p-3 text-right font-semibold text-slate-800"></td>
+                                  <td id="loan-payoff-new" class="p-3 text-right font-semibold text-slate-800"></td>
+                              </tr>
+                          </tbody>
+                      </table>
+                  </div>
+              </div>
+
+              <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                     <h3 class="text-xl font-bold text-slate-800">Interactive Savings</h3>
+                     <div class="flex items-center gap-2">
+                        <label for="applesToggle" class="text-sm font-medium text-slate-600 select-none">Apples-to-Apples</label>
+                        <div data-tooltip="Compares loans by equalizing the monthly cash outflow. The cheaper loan has an 'extra principal' payment added to match the more expensive one."><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                           <input type="checkbox" id="applesToggle" class="sr-only peer">
+                           <div class="w-11 h-6 bg-slate-200 rounded-full peer-focus:outline-none peer-checked:bg-indigo-600 relative peer-focus:ring-2 peer-focus:ring-indigo-300 transition-colors"><span class="absolute top-[2px] left-[2px] w-5 h-5 bg-white rounded-full transition-transform peer-checked:translate-x-full"></span></div>
+                        </label>
+                     </div>
+                  </div>
+                  <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                      <label class="block font-medium text-slate-700 text-center">Compare savings after <span id="comparisonMonthsValue" class="font-bold text-indigo-600 text-lg">60</span> months</label>
+                      <input type="range" id="comparisonMonths" min="1" max="360" value="60" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer my-3 accent-indigo-600">
+                      <div id="total-savings" class="mt-4"></div>
+                      <div class="text-center mt-2">
+                        <button id="savings-breakdown-toggle" class="text-sm text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1">
+                          <span>How is this calculated?</span>
+                          <svg class="w-4 h-4 transform transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                        </button>
+                      </div>
+                      <div id="savings-breakdown-content" class="hidden mt-3 pt-3 border-t border-slate-300 text-sm space-y-2">
+                          <p class="text-xs text-slate-500 text-center -mt-1 mb-2">This shows the financial state of each option at the selected month.</p>
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                            <div>
+                                <div class="flex justify-between"><span class="text-slate-500">Old Loan Balance:</span><span id="breakdown-old-balance" class="font-bold text-slate-800"></span></div>
+                                <div class="flex justify-between"><span class="text-slate-500">Old Cumulative Costs:</span><span id="breakdown-old-costs" class="font-bold text-slate-800"></span></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between"><span class="text-slate-500">New Loan Balance:</span><span id="breakdown-new-balance" class="font-bold text-slate-800"></span></div>
+                                <div class="flex justify-between"><span class="text-slate-500">New Cumulative Costs:</span><span id="breakdown-new-costs" class="font-bold text-slate-800"></span></div>
+                            </div>
+                          </div>
+                      </div>
+                      </div>
+              </div>
+           </div>
+        </div>
+
+        <div id="accordion-group" class="space-y-2">
+            <div class="border border-slate-200 rounded-xl bg-white">
+                <button data-accordion-trigger="chartsContainer" class="w-full flex items-center justify-between p-4 font-semibold text-slate-700 hover:bg-slate-50">
+                    <span>Visual Analysis</span>
+                    <svg class="w-5 h-5 transform transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                </button>
+                <div id="chartsContainer" class="hidden p-4 border-t border-slate-200">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <div class="p-4 bg-slate-50 rounded-lg border h-80"><canvas id="savingsChart"></canvas></div>
+                      <div class="p-4 bg-slate-50 rounded-lg border h-80"><canvas id="balanceChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+             <div class="border border-slate-200 rounded-xl bg-white">
+                 <button id="exportSchedulesBtn" class="w-full flex items-center justify-between p-4 font-semibold text-slate-700 hover:bg-slate-50">
+                    <span>Export Amortization Schedules</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                </button>
+            </div>
+            <div class="border border-slate-200 rounded-xl bg-white">
+                <button data-accordion-trigger="methodologyContainer" class="w-full flex items-center justify-between p-4 font-semibold text-slate-700 hover:bg-slate-50">
+                    <span>Calculation Methodology</span>
+                    <svg class="w-5 h-5 transform transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                </button>
+                <div id="methodologyContainer" class="hidden p-6 border-t border-slate-200 prose prose-sm max-w-none text-slate-600">
+                  <p>This tool uses standard financial formulas and a set of logical assumptions to provide a comprehensive comparison. Here’s a breakdown of the key calculations:</p>
+                  <h4 class="font-bold text-slate-800 mt-3">Core Calculations</h4>
+                  <ul>
+                    <li><strong>Monthly P&I:</strong> Calculated using the standard amortization formula.</li>
+                    <li><strong>Projected Balance:</strong> The current balance is estimated by amortizing the original loan from its first payment date to today. This can be overridden for accuracy.</li>
+                  </ul>
+                  <h4 class="font-bold text-slate-800 mt-3">PMI (Private Mortgage Insurance)</h4>
+                   <ul>
+                    <li><strong>Original Loan:</strong> Applied if LTV > 80%. Drops off when balance reaches 78% of original purchase price.</li>
+                    <li><strong>New Loan:</strong> Applied if LTV > 80%. Drops off when balance reaches 80% of current home value.</li>
+                  </ul>
+                  <h4 class="font-bold text-slate-800 mt-3">Savings & Comparison</h4>
+                  <ul>
+                    <li><strong>Total Savings:</strong> Calculated as: <code class="bg-slate-200 p-1 rounded">(Original Balance - New Balance) + (Cumulative Original Payments - Cumulative New Payments) - Cash at Closing</code>.</li>
+                    <li><strong>Skipped Payment:</strong> It assumes you skip one mortgage payment when refinancing. This amount (your current total payment) is added to your savings. Any escrow shortage is subtracted.</li>
+                    <li><strong>Break-Even Point:</strong> The first month where "Total Savings" becomes positive.</li>
+                  </ul>
+                </div>
+            </div>
+        </div>
+        <div id="error-message" class="hidden mt-4 text-center text-red-600 font-semibold bg-red-100 p-3 rounded-lg">Please fill out all required fields on the previous steps.</div>
+        <div class="mt-8 text-center">
+          <button onclick="goToStep(2)" class="px-6 py-2 bg-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-300 transition-colors">&larr; Back to Refinance Offer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="escrowModal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+     <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+       <div class="p-6 border-b flex justify-between items-center"><h3 class="text-2xl font-bold text-slate-800">Escrow Shortage Analyzer</h3><button id="closeEscrowModalBtn" class="text-slate-400 hover:text-slate-600 text-3xl leading-none">&times;</button></div>
+       <div class="p-6 overflow-y-auto space-y-6">
+        <p class="text-sm text-slate-600 -mt-2">This tool projects your escrow balance to find any potential shortfalls. The schedule begins the month after your last mortgage payment.</p>
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl shadow-sm bg-slate-50 border space-y-2">
+            <h2 class="font-semibold text-slate-800">Balance & Dates</h2>
+            <label class="text-sm font-medium text-slate-600 block">Last Payment Date</label><input type="date" id="escrowLastPayment" class="w-full border-slate-300 rounded-lg p-2 text-sm">
+            <label class="text-sm font-medium text-slate-600 block">Balance After Payment ($)</label><input type="number" id="escrowCurrentBalance" class="w-full border-slate-300 rounded-lg p-2 text-sm">
+          </div>
+          <div class="p-4 rounded-xl shadow-sm bg-slate-50 border space-y-2">
+            <h2 class="font-semibold text-slate-800">Property Taxes</h2>
+            <label class="text-sm font-medium text-slate-600 block">Annual Amount ($)</label><input type="number" id="escrowAnnualTaxes" class="w-full border-slate-300 rounded-lg p-2 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="text-sm font-medium text-slate-600">1st Half Due</label><input type="date" id="escrowTaxDue1" class="w-full border-slate-300 rounded-lg p-2 text-sm"></div>
+              <div><label class="text-sm font-medium text-slate-600">2nd Half Due</label><input type="date" id="escrowTaxDue2" class="w-full border-slate-300 rounded-lg p-2 text-sm"></div>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl shadow-sm bg-slate-50 border space-y-2">
+            <h2 class="font-semibold text-slate-800">Home Insurance</h2>
+            <label class="text-sm font-medium text-slate-600 block">Annual Premium ($)</label><input type="number" id="escrowAnnualIns" class="w-full border-slate-300 rounded-lg p-2 text-sm">
+            <label class="text-sm font-medium text-slate-600 block">Renewal Due</label><input type="date" id="escrowInsDue" class="w-full border-slate-300 rounded-lg p-2 text-sm">
+          </div>
+        </section>
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div class="p-4 rounded-xl shadow-sm bg-slate-50 border space-y-2">
+            <h2 class="font-semibold text-slate-800">Rules</h2><label class="text-sm font-medium text-slate-600 block">Cushion (months)</label><input type="number" min="0" step="1" id="escrowCushion" value="2" class="w-full border-slate-300 rounded-lg p-2 text-sm">
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="calculateEscrowBtn" class="w-full px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700">Calculate</button>
+            <button id="resetEscrowBtn" class="w-full px-4 py-2 bg-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-300">Reset</button>
+          </div>
+        </section>
+        <div id="escrowResultsContainer" class="hidden space-y-4">
+          <section id="escrowSummary" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
+          <section class="rounded-lg shadow overflow-hidden border">
+            <table class="min-w-full divide-y divide-slate-200">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="px-4 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Month</th>
+                  <th class="px-4 py-2 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Deposit</th>
+                  <th class="px-4 py-2 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Withdrawal</th>
+                  <th class="px-4 py-2 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">End Balance</th>
+                </tr>
+              </thead>
+              <tbody id="escrowTableBody" class="bg-white divide-y divide-slate-100"></tbody>
+            </table>
+          </section>
+        </div>
+       </div>
+     </div>
+  </div>
+
+<script>
+  let balanceChartInstance = null;
+  let savingsChartInstance = null;
+
+  /* ---------- Utilities & Performance Tweaks ---------- */
+  const usdFmt0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const usdFmt2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const formatCurrency = (cents, noDecimals = false) => (noDecimals ? usdFmt0 : usdFmt2).format((cents || 0) / 100);
+  const toCents = (num) => Math.round((Number(num) || 0) * 100);
+  const debounce = (fn, ms = 120) => { let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn.apply(null, args), ms); }; };
+
+  function amortizedBalanceCents(principalCents, annualRatePct, termYears, kPayments) {
+    const P = principalCents / 100; const r = (Number(annualRatePct) || 0) / 100 / 12; const n = (Number(termYears) || 0) * 12; const k = Math.max(0, Math.min(Number(kPayments) || 0, n));
+    if (!n || n <= 0) return Math.max(0, Math.round(P * 100)); if (r === 0) { const paid = (P / n) * k; return Math.max(0, Math.round((P - paid) * 100)); }
+    const A = P * (r / (1 - Math.pow(1 + r, -n))); const pow = Math.pow(1 + r, k); const B = P * pow - A * ((pow - 1) / r);
+    return Math.max(0, Math.round(B * 100));
+  }
+
+  function balanceFromStartingBalanceCents(startBalanceCents, annualRatePct, monthlyPaymentCents, kPayments) {
+    const B0 = startBalanceCents / 100; const A = (monthlyPaymentCents || 0) / 100; const r = (Number(annualRatePct) || 0) / 100 / 12; const k = Math.max(0, Number(kPayments) || 0);
+    if (r === 0) { const paid = A * k; return Math.max(0, Math.round((B0 - paid) * 100)); }
+    const pow = Math.pow(1 + r, k); const Bk = B0 * pow - A * ((pow - 1) / r);
+    return Math.max(0, Math.round(Bk * 100));
+  }
+
+  function addMonthsToYYYYMM(startYYYYMM, months) {
+    if (!startYYYYMM) return '—'; const [y, m] = startYYYYMM.split('-').map(Number); const d = new Date(y, m - 1, 1);
+    d.setMonth(d.getMonth() + months); return d.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+  }
+
+  /* ---------- Navigation & Progress ---------- */
+  function goToStep(stepNumber) {
+    document.querySelectorAll('.step-content').forEach(el => el.classList.add('hidden'));
+    document.getElementById(`step-${stepNumber}`).classList.remove('hidden');
+    document.querySelectorAll('.stepper-item').forEach((item, index) => {
+      item.classList.toggle('active', (index + 1) === stepNumber);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (stepNumber === 3) { updateCalculations(); }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Caching all elements
+    const purchasePriceInput = document.getElementById('purchasePrice');
+    const originalLoanAmountInput = document.getElementById('originalLoanAmount');
+    const originalInterestRateInput = document.getElementById('originalInterestRate');
+    const originalTermInput = document.getElementById('originalTerm');
+    const originalPMIInput = document.getElementById('originalPMI');
+    const originalStartDateInput = document.getElementById('originalStartDate');
+    const projectedBalanceEl = document.getElementById('projectedBalance');
+    const balanceOverrideInput = document.getElementById('balanceOverride');
+    const escrowShortageInput = document.getElementById('escrowShortage');
+    const currentHomeValueInput = document.getElementById('currentHomeValue');
+    const newLoanAmountInput = document.getElementById('newLoanAmount');
+    const newInterestRateInput = document.getElementById('newInterestRate');
+    const newTermInput = document.getElementById('newTerm');
+    const newPMIInput = document.getElementById('newPMI');
+    const cashAtClosingInput = document.getElementById('cashAtClosing');
+    const newStartDateInput = document.getElementById('newStartDate');
+    const applesToggle = document.getElementById('applesToggle');
+    const comparisonMonthsSlider = document.getElementById('comparisonMonths');
+    const comparisonMonthsValueSpan = document.getElementById('comparisonMonthsValue');
+    const originalPAndIPaymentEl = document.getElementById('original-pandi-payment');
+    const newPAndIPaymentEl = document.getElementById('new-pandi-payment');
+    const originalPMIPaymentEl = document.getElementById('original-pmi-payment');
+    const newPMIPaymentEl = document.getElementById('new-pmi-payment');
+    const originalPaymentEl = document.getElementById('original-payment');
+    const newPaymentEl = document.getElementById('new-payment');
+    const totalSavingsEl = document.getElementById('total-savings');
+    const errorMessageEl = document.getElementById('error-message');
+    const exportSchedulesBtn = document.getElementById('exportSchedulesBtn');
+    const payoffCurrentEl = document.getElementById('loan-payoff-current');
+    const payoffNewEl = document.getElementById('loan-payoff-new');
+    const nextToStep2Btn = document.getElementById('next-to-step-2');
+    const nextToStep3Btn = document.getElementById('next-to-step-3');
+    const savingsBreakdownToggle = document.getElementById('savings-breakdown-toggle');
+    const savingsBreakdownContent = document.getElementById('savings-breakdown-content');
+    const breakdownOldBalanceEl = document.getElementById('breakdown-old-balance');
+    const breakdownNewBalanceEl = document.getElementById('breakdown-new-balance');
+    const breakdownOldCostsEl = document.getElementById('breakdown-old-costs');
+    const breakdownNewCostsEl = document.getElementById('breakdown-new-costs');
+
+    // Accordion logic
+    document.querySelectorAll('[data-accordion-trigger]').forEach(trigger => {
+        trigger.addEventListener('click', () => {
+            const content = document.getElementById(trigger.getAttribute('data-accordion-trigger'));
+            const icon = trigger.querySelector('svg');
+            content.classList.toggle('hidden');
+            icon.classList.toggle('rotate-180');
+        });
+    });
+
+    savingsBreakdownToggle.addEventListener('click', () => {
+        savingsBreakdownContent.classList.toggle('hidden');
+        savingsBreakdownToggle.querySelector('svg').classList.toggle('rotate-180');
+    });
+
+    const step1RequiredInputs = [purchasePriceInput, originalLoanAmountInput, originalInterestRateInput, originalTermInput, originalStartDateInput];
+    const step2RequiredInputs = [currentHomeValueInput, newLoanAmountInput, newInterestRateInput, newTermInput, newStartDateInput];
+    const allRequiredInputs = [...step1RequiredInputs, ...step2RequiredInputs];
+
+    function validateForms() {
+      nextToStep2Btn.disabled = !step1RequiredInputs.every(input => input.value.trim() !== '');
+      nextToStep3Btn.disabled = !step2RequiredInputs.every(input => input.value.trim() !== '');
+    }
+
+    allRequiredInputs.forEach(input => { input.addEventListener('input', validateForms); });
+
+    function updateProjectedBalance() {
+      const originalLoanAmount = parseFloat(originalLoanAmountInput.value); const originalInterestRate = parseFloat(originalInterestRateInput.value); const originalTerm = parseFloat(originalTermInput.value); const originalStartDate = originalStartDateInput.value;
+      if (originalLoanAmount && originalInterestRate && originalTerm && originalStartDate) {
+        const today = new Date('2025-09-14T20:48:47'); // Fixed date for consistent results
+        const startForToday = new Date(originalStartDate + '-01'); let monthsPaidToday = (today.getFullYear() - startForToday.getFullYear()) * 12 + (today.getMonth() - startForToday.getMonth()); monthsPaidToday = Math.max(0, monthsPaidToday);
+        const projectedBalanceTodayCents = amortizedBalanceCents(toCents(originalLoanAmount), originalInterestRate, originalTerm, monthsPaidToday);
+        projectedBalanceEl.textContent = formatCurrency(projectedBalanceTodayCents);
+      } else { projectedBalanceEl.textContent = ''; }
+    }
+
+    window.updateCalculations = function() {
+      updateProjectedBalance();
+      const purchasePrice = parseFloat(purchasePriceInput.value); const originalLoanAmount = parseFloat(originalLoanAmountInput.value); const originalInterestRate = parseFloat(originalInterestRateInput.value); const originalTerm = parseFloat(originalTermInput.value); const originalPMIRate = parseFloat(originalPMIInput.value); const originalStartDate = originalStartDateInput.value; const newStartDate = newStartDateInput.value; const balanceOverride = parseFloat(balanceOverrideInput.value); const escrowShortage = parseFloat(escrowShortageInput.value) || 0; const currentHomeValue = parseFloat(currentHomeValueInput.value); const newLoanAmount = parseFloat(newLoanAmountInput.value); const newInterestRate = parseFloat(newInterestRateInput.value); const newTerm = parseFloat(newTermInput.value); const newPMI = parseFloat(newPMIInput.value); const cashAtClosing = parseFloat(cashAtClosingInput.value) || 0; const comparisonMonths = parseInt(comparisonMonthsSlider.value, 10);
+      comparisonMonthsValueSpan.textContent = comparisonMonths;
+      const applesMode = applesToggle.checked;
+      const purchasePriceCents = toCents(purchasePrice); const originalLoanAmountCents = toCents(originalLoanAmount); const currentHomeValueCents = toCents(currentHomeValue); const newLoanAmountCents = toCents(newLoanAmount); const cashAtClosingCents = toCents(cashAtClosing); const balanceOverrideCents = toCents(balanceOverride); const escrowShortageCents = toCents(escrowShortage);
+      let isDataValid = !(!purchasePriceCents || !originalLoanAmountCents || !originalInterestRate || !originalTerm || !originalStartDate || !currentHomeValueCents || !newLoanAmountCents || !newInterestRate || !newTerm || !newStartDate);
+      errorMessageEl.classList.toggle('hidden', isDataValid); if (!isDataValid) return;
+
+      const originalPAndIPaymentCents = (() => { const p = originalLoanAmountCents / 100, r = (originalInterestRate || 0) / 100 / 12, n = (originalTerm || 0) * 12; if (!n || n <= 0) return 0; if (r === 0) return toCents(p / n); return toCents(p * (r / (1 - Math.pow(1 + r, -n)))); })();
+      const newPAndIPaymentCents = (() => { const p = newLoanAmountCents / 100, r = (newInterestRate || 0) / 100 / 12, n = (newTerm || 0) * 12; if (!n || n <= 0) return 0; if (r === 0) return toCents(p / n); return toCents(p * (r / (1 - Math.pow(1 + r, -n)))); })();
+      const oMonthlyRate = (originalInterestRate / 100) / 12; const nMonthlyRate = (newInterestRate / 100) / 12;
+      const today = new Date('2025-09-14T20:48:47'); let projectedBalanceTodayCents = originalLoanAmountCents;
+      if (originalStartDate) {
+        const startForToday = new Date(originalStartDate + '-01'); let monthsPaidToday = (today.getFullYear() - startForToday.getFullYear()) * 12 + (today.getMonth() - startForToday.getMonth()); monthsPaidToday = Math.max(0, monthsPaidToday);
+        projectedBalanceTodayCents = amortizedBalanceCents(originalLoanAmountCents, originalInterestRate, originalTerm, monthsPaidToday);
+      }
+      const effectiveCurrentBalanceCents = balanceOverrideCents > 0 ? balanceOverrideCents : projectedBalanceTodayCents;
+      let originalLoanBalanceAtRefiCents = effectiveCurrentBalanceCents; let monthsFromTodayToRefi = 0;
+      if (originalStartDate && newStartDate) {
+        const refiDate = new Date(newStartDate + '-01'); monthsFromTodayToRefi = (refiDate.getFullYear() - today.getFullYear()) * 12 + (refiDate.getMonth() - today.getMonth()); monthsFromTodayToRefi = Math.max(0, monthsFromTodayToRefi);
+        originalLoanBalanceAtRefiCents = balanceFromStartingBalanceCents(effectiveCurrentBalanceCents, originalInterestRate, originalPAndIPaymentCents, monthsFromTodayToRefi);
+      }
+      const monthlyPMIOriginalCents = ((originalLoanAmountCents / purchasePriceCents) > 0.80 && !isNaN(originalPMIRate) && originalPMIRate > 0) ? toCents((originalLoanAmount) * originalPMIRate / 100 / 12) : 0;
+      const monthlyPMINewCents = ((newLoanAmountCents / currentHomeValueCents) > 0.80 && !isNaN(newPMI) && newPMI > 0) ? toCents((newLoanAmount) * newPMI / 100 / 12) : 0;
+      const originalTotalPaymentCents = originalPAndIPaymentCents + monthlyPMIOriginalCents;
+      const skippedPaymentSavingsCents = originalTotalPaymentCents;
+      const thresh78PurchaseCents = Math.round(purchasePriceCents * 0.78); const thresh80CurrentValueCents = Math.round(currentHomeValueCents * 0.80);
+
+      // Comparison Slider Calculation
+      let originalBalanceAtComparisonCents = originalLoanBalanceAtRefiCents; let originalCumulativePaymentsCents = 0;
+      let newBalanceAtComparisonCents = newLoanAmountCents; let newCumulativePaymentsCents = 0;
+      for (let i = 1; i <= comparisonMonths; i++) {
+        let oInterest = 0, oPrincipal = 0, oPMI = 0, oBasePayment = 0, oExtra = 0; if (originalBalanceAtComparisonCents > 0) { oInterest = Math.round(originalBalanceAtComparisonCents * oMonthlyRate); oPrincipal = originalPAndIPaymentCents - oInterest; oPMI = (originalPMIRate > 0 && (originalBalanceAtComparisonCents - oPrincipal) > thresh78PurchaseCents) ? monthlyPMIOriginalCents : 0; oBasePayment = originalPAndIPaymentCents + oPMI; }
+        let nInterest = 0, nPrincipal = 0, nPMI = 0, nBasePayment = 0, nExtra = 0; if (newBalanceAtComparisonCents > 0) { nInterest = Math.round(newBalanceAtComparisonCents * nMonthlyRate); nPrincipal = newPAndIPaymentCents - nInterest; nPMI = (newPMI > 0 && (newBalanceAtComparisonCents - nPrincipal) > thresh80CurrentValueCents) ? monthlyPMINewCents : 0; nBasePayment = newPAndIPaymentCents + nPMI; }
+        if (applesMode && originalBalanceAtComparisonCents > 0 && newBalanceAtComparisonCents > 0) { let targetOutflow = Math.max(oBasePayment, nBasePayment); if (oBasePayment < targetOutflow) oExtra = targetOutflow - oBasePayment; if (nBasePayment < targetOutflow) nExtra = targetOutflow - nBasePayment; }
+        let oTotalPrincipalPaid = oPrincipal + oExtra; if (originalBalanceAtComparisonCents > 0) { if (originalBalanceAtComparisonCents <= oTotalPrincipalPaid) { originalCumulativePaymentsCents += originalBalanceAtComparisonCents + oInterest + oPMI; originalBalanceAtComparisonCents = 0; } else { originalBalanceAtComparisonCents -= oTotalPrincipalPaid; originalCumulativePaymentsCents += oBasePayment + oExtra; } }
+        let nTotalPrincipalPaid = nPrincipal + nExtra; if (newBalanceAtComparisonCents > 0) { if (newBalanceAtComparisonCents <= nTotalPrincipalPaid) { newCumulativePaymentsCents += newBalanceAtComparisonCents + nInterest + nPMI; newBalanceAtComparisonCents = 0; } else { newBalanceAtComparisonCents -= nTotalPrincipalPaid; newCumulativePaymentsCents += nBasePayment + nExtra; } }
+      }
+      originalCumulativePaymentsCents += skippedPaymentSavingsCents + escrowShortageCents;
+      const finalOriginalBalanceCents = Math.max(0, originalBalanceAtComparisonCents); const finalNewBalanceCents = Math.max(0, newBalanceAtComparisonCents);
+      const balanceDifferenceCents = finalOriginalBalanceCents - finalNewBalanceCents; const paymentDifferenceCents = originalCumulativePaymentsCents - newCumulativePaymentsCents;
+      const totalSavingsCents = balanceDifferenceCents + paymentDifferenceCents - cashAtClosingCents;
+
+      // Populate the savings breakdown drawer
+      breakdownOldBalanceEl.textContent = formatCurrency(finalOriginalBalanceCents);
+      breakdownNewBalanceEl.textContent = formatCurrency(finalNewBalanceCents);
+      breakdownOldCostsEl.textContent = formatCurrency(originalCumulativePaymentsCents);
+      breakdownNewCostsEl.textContent = formatCurrency(newCumulativePaymentsCents);
+
+      // Full Life-of-Loan Calculation for Highlights & Charts
+      let monthsPaidAtRefi = 0; if (originalStartDate && newStartDate) { const start = new Date(originalStartDate + '-01'), end = new Date(newStartDate + '-01'); monthsPaidAtRefi = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()); }
+      const remainingOriginalMonths = Math.max(0, (originalTerm * 12) - monthsPaidAtRefi), newTermMonths = newTerm * 12, maxMonths = Math.max(remainingOriginalMonths, newTermMonths, 360);
+      let chartData = { originalBalance: [], newBalance: [], savings: [] }; let oBalHL = originalLoanBalanceAtRefiCents, nBalHL = newLoanAmountCents, oCumHL = 0, nCumHL = 0; let savings36 = 0, savings60 = 0, savings120 = 0, savingsLife = 0; let breakEvenMonths = null, payoffOriginalAll = null, payoffNewAll = null;
+      for (let m = 0; m <= maxMonths; m++) {
+        if (m > 0) {
+            let oInt = 0, oPrin = 0, oPmi = 0, oBase = 0, oExtraHL = 0; if (oBalHL > 0) { oInt = Math.round(oBalHL * oMonthlyRate); oPrin = originalPAndIPaymentCents - oInt; oPmi = (originalPMIRate > 0 && (oBalHL - oPrin) > thresh78PurchaseCents) ? monthlyPMIOriginalCents : 0; oBase = originalPAndIPaymentCents + oPmi; }
+            let nInt = 0, nPrin = 0, nPmi = 0, nBase = 0, nExtraHL = 0; if (nBalHL > 0) { nInt = Math.round(nBalHL * nMonthlyRate); nPrin = newPAndIPaymentCents - nInt; nPmi = (newPMI > 0 && (nBalHL - nPrin) > thresh80CurrentValueCents) ? monthlyPMINewCents : 0; nBase = newPAndIPaymentCents + nPmi; }
+            if (applesMode && oBalHL > 0 && nBalHL > 0) { let target = Math.max(oBase, nBase); if (oBase < target) oExtraHL = target - oBase; if (nBase < target) nExtraHL = target - nBase; }
+            if (oBalHL > 0) { let oTotalPrin = oPrin + oExtraHL; if (oBalHL <= oTotalPrin) { oCumHL += oBalHL + oInt + oPmi; oBalHL = 0; } else { oCumHL += oBase + oExtraHL; oBalHL -= oTotalPrin; } }
+            if (nBalHL > 0) { let nTotalPrin = nPrin + nExtraHL; if (nBalHL <= nTotalPrin) { nCumHL += nBalHL + nInt + nPmi; nBalHL = 0; } else { nCumHL += nBase + nExtraHL; nBalHL -= nTotalPrin; } }
+        }
+        if (oBalHL === 0 && payoffOriginalAll === null) payoffOriginalAll = m; if (nBalHL === 0 && payoffNewAll === null) payoffNewAll = m;
+        const balDiffHL = Math.max(0, oBalHL) - Math.max(0, nBalHL); const payDiffHL = (oCumHL + skippedPaymentSavingsCents + escrowShortageCents) - nCumHL; const totHL = balDiffHL + payDiffHL - cashAtClosingCents;
+        if (m % 12 === 0 || m === 1) { chartData.originalBalance.push({ x: m, y: oBalHL > 0 ? oBalHL / 100 : 0 }); chartData.newBalance.push({ x: m, y: nBalHL > 0 ? nBalHL / 100 : 0 }); chartData.savings.push({ x: m, y: totHL / 100 }); }
+        if (breakEvenMonths === null && totHL > 0) breakEvenMonths = m;
+        if (m === 36) savings36 = totHL; if (m === 60) savings60 = totHL; if (m === 120) savings120 = totHL;
+        if (oBalHL <= 0 && nBalHL <= 0) { savingsLife = totHL; if (m > 0 && m % 12 !== 0) { chartData.originalBalance.push({ x: m, y: 0 }); chartData.newBalance.push({ x: m, y: 0 }); chartData.savings.push({ x: m, y: totHL / 100 }); } break; }
+        if (m === maxMonths) savingsLife = totHL;
+      }
+      
+      // ▼▼▼ CHANGE 3 START ▼▼▼
+      // Fix for payoff date not appearing if a small balance remains at the end
+      if (payoffOriginalAll === null && oBalHL > 0 && oBalHL < originalPAndIPaymentCents) {
+          payoffOriginalAll = maxMonths;
+      }
+      if (payoffNewAll === null && nBalHL > 0 && nBalHL < newPAndIPaymentCents) {
+          payoffNewAll = maxMonths;
+      }
+      // ▲▲▲ CHANGE 3 END ▲▲▲
+
+      // ----- RENDER LOGIC -----
+      const newTotalPaymentCents = newPAndIPaymentCents + monthlyPMINewCents;
+      originalPAndIPaymentEl.textContent = formatCurrency(originalPAndIPaymentCents); newPAndIPaymentEl.textContent = formatCurrency(newPAndIPaymentCents);
+      originalPMIPaymentEl.textContent = formatCurrency(monthlyPMIOriginalCents); newPMIPaymentEl.textContent = formatCurrency(monthlyPMINewCents);
+      originalPaymentEl.textContent = formatCurrency(originalTotalPaymentCents); newPaymentEl.textContent = formatCurrency(newTotalPaymentCents);
+      payoffCurrentEl.textContent = (payoffOriginalAll != null) ? addMonthsToYYYYMM(newStartDate, payoffOriginalAll) : '—';
+      payoffNewEl.textContent = (payoffNewAll != null) ? addMonthsToYYYYMM(newStartDate, payoffNewAll) : '—';
+
+      const subtotalSavingsCents = balanceDifferenceCents + paymentDifferenceCents;
+      totalSavingsEl.innerHTML = `<div class="w-full space-y-2 text-sm"><div class="flex justify-between"><span class="text-slate-500">Balance & Payment Difference:</span><span class="font-bold ${subtotalSavingsCents >= 0 ? 'text-green-600' : 'text-red-600'}">${formatCurrency(subtotalSavingsCents)}</span></div><div class="flex justify-between"><span class="text-slate-500">${cashAtClosingCents >= 0 ? 'Less Cash at Closing:' : 'Plus Cash at Closing:'}</span><span class="font-bold ${cashAtClosingCents >= 0 ? 'text-red-600' : 'text-green-600'}">${formatCurrency(Math.abs(cashAtClosingCents))}</span></div><hr class="my-2 border-slate-200"><div class="flex justify-between items-center text-base font-bold"><span>Final Savings:</span><span class="text-xl ${totalSavingsCents >= 0 ? 'text-green-600' : 'text-red-600'}">${formatCurrency(totalSavingsCents)}</span></div></div>`;
+      
+      const beText = breakEvenMonths !== null ? `${breakEvenMonths} month${breakEvenMonths === 1 ? '' : 's'}` : `Never`;
+      document.getElementById('highlights-breakeven').textContent = beText;
+      const monthlySavingsCents = originalTotalPaymentCents - newTotalPaymentCents;
+      const monthlySavingsEl = document.getElementById('monthly-savings-highlight');
+      monthlySavingsEl.textContent = formatCurrency(monthlySavingsCents, true);
+      monthlySavingsEl.className = `font-extrabold text-3xl ${monthlySavingsCents >= 0 ? 'text-green-600' : 'text-red-600'}`;
+
+      const setHL = (id, cents) => { const el = document.getElementById(id); el.textContent = formatCurrency(cents, true); el.className = `font-bold text-3xl ${cents >= 0 ? 'text-green-600' : 'text-red-600'}`; if (id === 'highlights-life') el.className = `font-extrabold text-3xl ${cents >= 0 ? 'text-green-600' : 'text-red-600'}`; };
+      setHL('highlights-60', savings60); setHL('highlights-life', savingsLife);
+      
+      const verdictCard = document.getElementById('verdictCard'), verdictTitle = document.getElementById('verdictTitle'), verdictText = document.getElementById('verdictText'), verdictIcon = document.getElementById('verdictIcon');
+      const breakEvenDateStr = (breakEvenMonths !== null) ? addMonthsToYYYYMM(newStartDate, breakEvenMonths) : '—';
+      const iconGood = `<svg class="h-16 w-16 text-green-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>`;
+      const iconBad = `<svg class="h-16 w-16 text-red-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>`;
+      const iconWarn = `<svg class="h-16 w-16 text-yellow-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>`;
+
+      if (savingsLife > 0 && (breakEvenMonths !== null && breakEvenMonths <= 60)) {
+        verdictCard.className = 'p-6 rounded-2xl text-center flex flex-col sm:flex-row items-center gap-5 bg-green-50 border border-green-200 text-green-900'; verdictIcon.innerHTML = iconGood;
+        verdictTitle.textContent = "This looks like a great option."; verdictText.innerHTML = `You break even in <strong>${beText}</strong> (${breakEvenDateStr}) and could save <strong>${formatCurrency(savingsLife, true)}</strong> over the life of the loan.`;
+      } else if (savingsLife <= 0 && breakEvenMonths === null) {
+        verdictCard.className = 'p-6 rounded-2xl text-center flex flex-col sm:flex-row items-center gap-5 bg-red-50 border border-red-200 text-red-900'; verdictIcon.innerHTML = iconBad;
+        verdictTitle.textContent = "This may not be the right move."; verdictText.innerHTML = `This refinance would cost you <strong>${formatCurrency(Math.abs(savingsLife), true)}</strong> in the long run.`;
+      } else {
+        verdictCard.className = 'p-6 rounded-2xl text-center flex flex-col sm:flex-row items-center gap-5 bg-yellow-50 border border-yellow-200 text-yellow-900'; verdictIcon.innerHTML = iconWarn;
+        verdictTitle.textContent = "This is a close call."; const savingsOrCost = savingsLife > 0 ? `save ${formatCurrency(savingsLife, true)}` : `cost ${formatCurrency(Math.abs(savingsLife), true)}`;
+        verdictText.innerHTML = `Your break-even is <strong>${beText}</strong>. You could ${savingsOrCost} in total, but it takes a while to realize the benefits.`;
+      }
+      updateCharts(chartData, breakEvenMonths, breakEvenDateStr);
+    };
+
+    function generateAndExportSchedules() {
+        const purchasePrice=parseFloat(purchasePriceInput.value);const originalLoanAmount=parseFloat(originalLoanAmountInput.value);const originalInterestRate=parseFloat(originalInterestRateInput.value);const originalTerm=parseFloat(originalTermInput.value);const originalPMIRate=parseFloat(originalPMIInput.value);const originalStartDate=originalStartDateInput.value;const newStartDate=newStartDateInput.value;const balanceOverride=parseFloat(balanceOverrideInput.value);const currentHomeValue=parseFloat(currentHomeValueInput.value);const newLoanAmount=parseFloat(newLoanAmountInput.value);const newInterestRate=parseFloat(newInterestRateInput.value);const newTerm=parseFloat(newTermInput.value);const newPMI=parseFloat(newPMIInput.value);function toNum(val){return Number(val)||0}function formatCsvCurrency(cents){return(toNum(cents)/100).toFixed(2)}const purchasePriceCents=toCents(purchasePrice);const originalLoanAmountCents=toCents(originalLoanAmount);const newLoanAmountCents=toCents(newLoanAmount);const currentHomeValueCents=toCents(currentHomeValue);const balanceOverrideCents=toCents(balanceOverride);const originalPAndIPaymentCents=(function(){const P=originalLoanAmountCents/100,r=toNum(originalInterestRate)/100/12,n=toNum(originalTerm)*12;if(!n||n<=0)return 0;if(r===0)return toCents(P/n);return toCents(P*(r/(1-Math.pow(1+r,-n))))})();const newPAndIPaymentCents=(function(){const P=newLoanAmountCents/100,r=toNum(newInterestRate)/100/12,n=toNum(newTerm)*12;if(!n||n<=0)return 0;if(r===0)return toCents(P/n);return toCents(P*(r/(1-Math.pow(1+r,-n))))})();const oMonthlyRate=toNum(originalInterestRate)/100/12;const nMonthlyRate=toNum(newInterestRate)/100/12;const today=new Date('2025-09-14T20:48:47');let projectedBalanceTodayCents=originalLoanAmountCents;if(originalStartDate){const startForToday=new Date(originalStartDate+'-01');let monthsPaidToday=(today.getFullYear()-startForToday.getFullYear())*12+(today.getMonth()-startForToday.getMonth());monthsPaidToday=Math.max(0,monthsPaidToday);projectedBalanceTodayCents=amortizedBalanceCents(originalLoanAmountCents,originalInterestRate,originalTerm,monthsPaidToday)}const effectiveCurrentBalanceCents=balanceOverrideCents>0?balanceOverrideCents:projectedBalanceTodayCents;let originalLoanBalanceAtRefiCents=effectiveCurrentBalanceCents;if(originalStartDate&&newStartDate){const refiDate=new Date(newStartDate+'-01');let monthsFromTodayToRefi=(refiDate.getFullYear()-today.getFullYear())*12+(refiDate.getMonth()-today.getMonth());monthsFromTodayToRefi=Math.max(0,monthsFromTodayToRefi);originalLoanBalanceAtRefiCents=balanceFromStartingBalanceCents(effectiveCurrentBalanceCents,originalInterestRate,originalPAndIPaymentCents,monthsFromTodayToRefi)}const monthlyPMIOriginalCents=((originalLoanAmountCents/purchasePriceCents)>0.80&&toNum(originalPMIRate)>0)?toCents(toNum(originalLoanAmount)*toNum(originalPMIRate)/100/12):0;const monthlyPMINewCents=((newLoanAmountCents/currentHomeValueCents)>0.80&&toNum(newPMI)>0)?toCents(toNum(newLoanAmount)*toNum(newPMI)/100/12):0;const thresh78PurchaseCents=Math.round(purchasePriceCents*0.78);const thresh80CurrentValueCents=Math.round(currentHomeValueCents*0.80);function generateSchedule(startBalance,pAndI,monthlyRate,pmiCents,pmiThreshold){let schedule=[];let balance=startBalance;let month=1;while(balance>0){const interest=Math.round(balance*monthlyRate);let principal=pAndI-interest;const pmi=(pmiCents>0&&(balance-principal)>pmiThreshold)?pmiCents:0;const startBal=balance;if(balance<=principal){principal=balance;schedule.push([month,formatCsvCurrency(startBal),formatCsvCurrency(principal+interest+pmi),formatCsvCurrency(principal),formatCsvCurrency(interest),formatCsvCurrency(pmi),formatCsvCurrency(0)]);balance=0}else{balance-=principal;schedule.push([month,formatCsvCurrency(startBal),formatCsvCurrency(pAndI+pmi),formatCsvCurrency(principal),formatCsvCurrency(interest),formatCsvCurrency(pmi),formatCsvCurrency(balance)])}month++}return schedule}function generateApplesSchedule(isCurrentLoan){const basePAndI=isCurrentLoan?originalPAndIPaymentCents:newPAndIPaymentCents;const otherPAndI=isCurrentLoan?newPAndIPaymentCents:originalPAndIPaymentCents;const basePmi=isCurrentLoan?monthlyPMIOriginalCents:monthlyPMINewCents;const otherPmi=isCurrentLoan?monthlyPMINewCents:monthlyPMIOriginalCents;const pmiThreshold=isCurrentLoan?thresh78PurchaseCents:thresh80CurrentValueCents;const monthlyRate=isCurrentLoan?oMonthlyRate:nMonthlyRate;let balance=isCurrentLoan?originalLoanBalanceAtRefiCents:newLoanAmountCents;let schedule=[];let month=1;while(balance>0){const interest=Math.round(balance*monthlyRate);const principal=basePAndI-interest;const pmi=(basePmi>0&&(balance-principal)>pmiThreshold)?basePmi:0;const basePayment=basePAndI+pmi;const otherPayment=otherPAndI+otherPmi;const extraPrincipal=Math.max(0,otherPayment-basePayment);const totalPrincipal=principal+extraPrincipal;const startBal=balance;if(balance<=totalPrincipal){schedule.push([month,formatCsvCurrency(startBal),formatCsvCurrency(basePAndI+pmi),formatCsvCurrency(principal),formatCsvCurrency(interest),formatCsvCurrency(pmi),formatCsvCurrency(0),formatCsvCurrency(balance+interest+pmi),formatCsvCurrency(0)]);balance=0}else{balance-=totalPrincipal;schedule.push([month,formatCsvCurrency(startBal),formatCsvCurrency(basePAndI+pmi),formatCsvCurrency(principal),formatCsvCurrency(interest),formatCsvCurrency(pmi),formatCsvCurrency(extraPrincipal),formatCsvCurrency(basePayment+extraPrincipal),formatCsvCurrency(balance)])}month++}return schedule}const currentSchedule=generateSchedule(originalLoanBalanceAtRefiCents,originalPAndIPaymentCents,oMonthlyRate,monthlyPMIOriginalCents,thresh78PurchaseCents);const newSchedule=generateSchedule(newLoanAmountCents,newPAndIPaymentCents,nMonthlyRate,monthlyPMINewCents,thresh80CurrentValueCents);const oBasePay=originalPAndIPaymentCents+monthlyPMIOriginalCents;const nBasePay=newPAndIPaymentCents+monthlyPMINewCents;const isCurrentCheaper=oBasePay<nBasePay;const applesSchedule=generateApplesSchedule(isCurrentCheaper);const applesTitle=`APPLES-TO-APPLES (${isCurrentCheaper?'Current':'New'} Loan)`;const headers={standard:["Month","Start Balance","Payment","Principal","Interest","PMI","End Balance"],apples:["Month","Start Balance","Base Payment","Principal","Interest","PMI","Extra Principal","Total Payment","End Balance"]};const maxLength=Math.max(currentSchedule.length,newSchedule.length,applesSchedule.length);const separator=[""];let csvRows=[];const titleRow=["CURRENT LOAN",...Array(headers.standard.length-1).fill(""),...separator,"NEW LOAN",...Array(headers.standard.length-1).fill(""),...separator,applesTitle,...Array(headers.apples.length-1).fill("")];csvRows.push(titleRow.join(","));const headerRow=[...headers.standard,...separator,...headers.standard,...separator,...headers.apples];csvRows.push(headerRow.join(","));for(let i=0;i<maxLength;i++){const currentRow=currentSchedule[i]||Array(headers.standard.length).fill("");const newRow=newSchedule[i]||Array(headers.standard.length).fill("");const applesRow=applesSchedule[i]||Array(headers.apples.length).fill("");csvRows.push([...currentRow,...separator,...newRow,...separator,...applesRow].join(","))}let csvContent="data:text/csv;charset=utf-8,"+csvRows.join("\r\n");const encodedUri=encodeURI(csvContent);const link=document.createElement("a");link.setAttribute("href",encodedUri);link.setAttribute("download","amortization_schedules.csv");document.body.appendChild(link);link.click();document.body.removeChild(link)
+    }
+
+    function loadFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.toString()) {
+        params.forEach((value, key) => {
+          const input = document.getElementById(key);
+          if (input) {
+            if (input.type === 'checkbox') input.checked = value === 'true';
+            else input.value = value;
+          }
+        });
+        goToStep(3);
+      }
+    }
+    
+    const currentLoanInputs = [originalLoanAmountInput, originalInterestRateInput, originalTermInput, originalStartDateInput];
+    currentLoanInputs.forEach(input => {
+      input.addEventListener('input', updateProjectedBalance);
+      input.addEventListener('change', updateProjectedBalance);
+    });
+
+    const debouncedUpdate = debounce(() => {
+      if(document.getElementById('step-3').offsetParent !== null) updateCalculations();
+    }, 120);
+
+    const inputs = document.querySelectorAll('input[type="number"], input[type="date"], input[type="checkbox"], input[type="month"]');
+    inputs.forEach(input => {
+      input.addEventListener('input', debouncedUpdate);
+      input.addEventListener('change', debouncedUpdate);
+    });
+
+    comparisonMonthsSlider.addEventListener('input', () => { updateCalculations(); });
+    exportSchedulesBtn.addEventListener('click', generateAndExportSchedules);
+
+    // MODAL LOGIC
+    const analyzeEscrowBtn=document.getElementById('analyzeEscrowBtn');const escrowModal=document.getElementById('escrowModal');const closeEscrowModalBtn=document.getElementById('closeEscrowModalBtn');const calculateEscrowBtn=document.getElementById('calculateEscrowBtn');const resetEscrowBtn=document.getElementById('resetEscrowBtn');const escrowLastPaymentEl=document.getElementById('escrowLastPayment');const escrowCurrentBalanceEl=document.getElementById('escrowCurrentBalance');const escrowAnnualTaxesEl=document.getElementById('escrowAnnualTaxes');const escrowTaxDue1El=document.getElementById('escrowTaxDue1');const escrowTaxDue2El=document.getElementById('escrowTaxDue2');const escrowAnnualInsEl=document.getElementById('escrowAnnualIns');const escrowInsDueEl=document.getElementById('escrowInsDue');const escrowCushionEl=document.getElementById('escrowCushion');const escrowResultsContainer=document.getElementById('escrowResultsContainer');const escrowSummaryEl=document.getElementById('escrowSummary');const escrowTableBodyEl=document.getElementById('escrowTableBody');
+    function setEscrowDefaults(){const today=new Date('2025-09-14T20:48:47');const firstOfCurrentMonth=new Date(today.getFullYear(),today.getMonth(),1);escrowLastPaymentEl.value=firstOfCurrentMonth.toISOString().slice(0,10);escrowCurrentBalanceEl.value='';escrowAnnualTaxesEl.value='';escrowTaxDue1El.value=`${today.getFullYear()+1}-06-01`;escrowTaxDue2El.value=`${today.getFullYear()+1}-09-01`;escrowAnnualInsEl.value='';const originalStartDateValue=originalStartDateInput.value;if(originalStartDateValue){const parts=originalStartDateValue.split('-');const year=parseInt(parts[0],10);const monthIndex=parseInt(parts[1],10)-1;const renewalDate=new Date(year,monthIndex-2,1);const renewalYear=renewalDate.getFullYear();const renewalMonth=String(renewalDate.getMonth()+1).padStart(2,'0');escrowInsDueEl.value=`${renewalYear}-${renewalMonth}-01`}else{escrowInsDueEl.value=`${today.getFullYear()+1}-03-01`}escrowCushionEl.value=2;escrowResultsContainer.classList.add('hidden')}function monthKey(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`}function addMonths(d,n){const date=new Date(d);date.setMonth(date.getMonth()+n);return date}function startOfMonth(d){const date=new Date(d);date.setDate(1);date.setHours(0,0,0,0);return date}function parseISODate(s){if(!s)return new Date();const p=s.split("-").map(x=>parseInt(x,10));if(p.length===3&&p.every(x=>!isNaN(x))){return new Date(p[0],p[1]-1,p[2])}return new Date()}
+    function calculateEscrow(){const lastPaymentISO=escrowLastPaymentEl.value,currentBalance=parseFloat(escrowCurrentBalanceEl.value)||0,annualTaxes=parseFloat(escrowAnnualTaxesEl.value)||0;const taxDue1ISO=escrowTaxDue1El.value,taxDue2ISO=escrowTaxDue2El.value,annualIns=parseFloat(escrowAnnualInsEl.value)||0,insDueISO=escrowInsDueEl.value;const cushionMonths=parseInt(escrowCushionEl.value,10)||0,horizonMonths=15,monthlyTax=annualTaxes/12,monthlyIns=annualIns/12;const monthlyDeposit=monthlyTax+monthlyIns,cushionRequired=cushionMonths*monthlyDeposit,projectionStart=startOfMonth(addMonths(parseISODate(lastPaymentISO),1));const billsMap={};const addBill=(dateISO,amount)=>{if(!dateISO||!amount)return;const d=parseISODate(dateISO);for(let i=0;i<=horizonMonths+24;i+=12){const nd=addMonths(d,i);if(nd>=startOfMonth(projectionStart))billsMap[monthKey(nd)]=(billsMap[monthKey(nd)]||0)+amount}};if(annualIns>0)addBill(insDueISO,annualIns);if(annualTaxes>0){addBill(taxDue1ISO,annualTaxes/2);addBill(taxDue2ISO,annualTaxes/2)}const schedule=[];let bal=currentBalance;for(let i=0;i<horizonMonths;i++){const monthDate=startOfMonth(addMonths(projectionStart,i)),key=monthKey(monthDate);bal+=monthlyDeposit;const withdrawal=billsMap[key]||0;bal-=withdrawal;schedule.push({key,year:monthDate.getFullYear(),month:monthDate.toLocaleString("en-US",{month:"short"}),deposit:monthlyDeposit,withdrawal,endBalance:bal})}const minBalance=schedule.reduce((min,row)=>Math.min(min,row.endBalance),Infinity);const lowPoint=schedule.find(r=>r.endBalance===minBalance)||{};const shortToZeroNow=Math.max(0,-minBalance),shortToCushionNow=Math.max(0,cushionRequired-minBalance);escrowTableBodyEl.innerHTML=schedule.map(r=>`<tr class="${r.endBalance===minBalance?"bg-red-50":""}"><td class="px-4 py-2 text-sm">${r.month} ${r.year}</td><td class="px-4 py-2 text-sm text-right">${formatCurrency(toCents(r.deposit))}</td><td class="px-4 py-2 text-sm text-right">${r.withdrawal?formatCurrency(toCents(r.withdrawal)):"—"}</td><td class="px-4 py-2 text-sm text-right font-semibold ${r.endBalance<0?"text-red-600":""}">${formatCurrency(toCents(r.endBalance))}</td></tr>`).join('');escrowSummaryEl.innerHTML=`<div class="p-4 rounded-xl shadow-sm bg-white border"><div class="text-sm text-slate-600">Short to Cushion</div><div class="text-2xl font-bold">${formatCurrency(toCents(shortToCushionNow))}</div><div class="text-xs text-slate-500 mt-1">Amount needed so min. balance ≥ ${formatCurrency(toCents(cushionRequired))}.</div><button id="useShortageBtn" class="mt-2 w-full text-sm bg-indigo-600 text-white font-semibold py-1.5 px-3 rounded-lg hover:bg-indigo-700">Use This Shortage</button></div><div class="p-4 rounded-xl shadow-sm bg-white border"><div class="text-sm text-slate-600">Short to $0</div><div class="text-2xl font-bold">${formatCurrency(toCents(shortToZeroNow))}</div><div class="text-xs text-slate-500 mt-1">Amount needed so balance never dips below $0.</div></div><div class="p-4 rounded-xl shadow-sm bg-white border"><div class="text-sm text-slate-600">Lowest Point</div><div class="text-xl font-semibold">${lowPoint.month||''} ${lowPoint.year||''}</div><div class="text-lg font-bold ${minBalance<0?"text-red-600":"text-green-700"}">${formatCurrency(toCents(minBalance))}</div></div>`;document.getElementById('useShortageBtn').addEventListener('click',()=>{escrowShortageInput.value=shortToCushionNow.toFixed(2);escrowModal.classList.add('hidden');if(document.getElementById('step-3').offsetParent!==null)updateCalculations()});escrowResultsContainer.classList.remove('hidden')}
+    analyzeEscrowBtn.addEventListener('click', () => { escrowModal.classList.remove('hidden'); }); closeEscrowModalBtn.addEventListener('click', () => escrowModal.classList.add('hidden')); calculateEscrowBtn.addEventListener('click', calculateEscrow); resetEscrowBtn.addEventListener('click', setEscrowDefaults);
+
+    function updateCharts(chartData, breakEvenMonths, breakEvenDateStr) {
+      const balanceCtx = document.getElementById('balanceChart').getContext('2d'); const savingsCtx = document.getElementById('savingsChart').getContext('2d');
+      const chartOptions = (title, isSavingsChart = false) => ({
+        responsive: true, maintainAspectRatio: false,
+        scales: { 
+          x: { 
+            type: 'linear',
+            title: { display: true, text: 'Months from Refinance' } 
+          }, 
+          y: { 
+            title: { display: true, text: 'Amount ($)' } 
+          } 
+        },
+        plugins: { legend: { position: 'top' }, title: { display: true, text: title, font: { size: 16 } }, annotation: isSavingsChart && breakEvenMonths !== null ? { annotations: { breakEvenAnnotation: { type: 'line', xMin: breakEvenMonths, xMax: breakEvenMonths, borderColor: '#f97316', borderWidth: 2, borderDash: [6, 6], label: { content: `Break Even: ${breakEvenDateStr}`, enabled: true, position: 'start', yAdjust: -15, backgroundColor: 'rgba(249, 115, 22, 0.8)' } } } } : {} }
+      });
+      if (balanceChartInstance) balanceChartInstance.destroy();
+      balanceChartInstance = new Chart(balanceCtx, { type: 'line', data: { datasets: [ { label: 'Current Loan', data: chartData.originalBalance, borderColor: '#64748b', backgroundColor: '#64748b33', tension: 0.1 }, { label: 'New Loan', data: chartData.newBalance, borderColor: '#4f46e5', backgroundColor: '#4f46e533', tension: 0.1 } ]}, options: chartOptions('Loan Balance Over Time') });
+      if (savingsChartInstance) savingsChartInstance.destroy();
+      savingsChartInstance = new Chart(savingsCtx, { type: 'line', data: { datasets: [{ label: 'Total Savings', data: chartData.savings, borderColor: '#16a34a', backgroundColor: '#16a34a33', fill: true, tension: 0.1 }]}, options: chartOptions('Savings Over Time', true) });
+    }
+    
+    loadFromURL();
+    if(!window.location.search) { goToStep(1); }
+    updateCalculations();
+    setEscrowDefaults();
+    validateForms();
+  });
+</script>
+</body>
+</html>
